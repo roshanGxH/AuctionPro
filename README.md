@@ -1,185 +1,147 @@
-AuctionPro
+# 🌟 AuctionPro - Real-Time Auction & Bidding Platform
 
-AuctionPro is a Java-based online auction system built with Spring Boot, MySQL, and JSP. It provides a robust platform for users to register, list items, place real-time bids, and manage auctions, with an admin dashboard for oversight.
+**AuctionPro** is a modern, premium web application built for real-time auctioning. It features dynamic forward and reverse auctions, instant bid synchronization via WebSockets, and AI-powered product description generation using the Gemini API.
 
-Features
+---
 
+## 🛠️ Technology Stack
 
+AuctionPro is engineered as a decoupled monorepo consisting of a robust Spring Boot backend and a highly responsive React frontend.
 
+### Backend (Java)
+- **Framework:** Spring Boot 3.5.14
+- **Language:** Java 21
+- **Database:** In-memory H2 Database (for fast local development), PostgreSQL driver pre-configured
+- **Security:** Spring Security + JSON Web Token (JWT) stateless authentication
+- **Real-Time Delivery:** Custom WebSocket implementation (`TextWebSocketHandler`)
+- **AI Integration:** Google Gemini 2.5 Flash API for automated listing descriptions
+- **Lombok:** Boilerplate reduction (getters, setters, builders, etc.)
 
+### Frontend (React)
+- **Framework:** React 18 + Vite
+- **Language:** TypeScript
+- **Styling:** TailwindCSS v4 + Radix UI primitives for fluid animations and accessibility
+- **State Management:** Zustand (lightweight, reactive global store)
+- **Routing:** React Router DOM v6
+- **Notifications:** Sonner toasts
+- **Icons:** Lucide React
 
-User Authentication: Secure registration and login for buyers and sellers.
+---
 
+## ✨ Key Features
 
+1. **Dual Auction Types:**
+   - **Forward Auctions:** Standard auctions where the highest bid above the starting price wins.
+   - **Reverse Auctions:** Auctions where the lowest unique bid wins or the price decrements.
+2. **WebSocket Sync:** Instant, real-time bid updates, countdown sync, and auction termination broadcasting.
+3. **AI-Powered Copywriting:** Sellers can generate professional, engaging listing descriptions automatically via integrated Gemini API prompting.
+4. **Secure Role-Based Dashboard:**
+   - **Users/Bidders:** Register, login, browse active auctions, track bid status, and place real-time bids.
+   - **Administrators:** Create new auction listings, configure starting bids, schedules, category details, image links, and manage overall platform status.
 
-Real-Time Bidding: Place bids on items with live auction timers.
+---
 
+## 📂 Project Structure
 
-
-Item Management: Create, update, and delete auction listings.
-
-
-
-Admin Dashboard: Manage auctions, users, and monitor bidding activity.
-
-
-
-Database Integration: Persistent storage of users, items, and bids using MySQL.
-
-Tech Stack
-
-
-    
-
-
-Backend: Java, Spring Boot
-
-
-
-Frontend: JSP, HTML, CSS
-
-
-
-Database: MySQL
-
-
-
-Build Tool: Maven
-
-Prerequisites
-
-
-
-
-
-Java 17 or later
-
-
-
-Maven 3.6+
-
-
-
-MySQL 8.0+
-
-
-
-A web server (e.g., Apache Tomcat for JSP) or embedded server (via Spring Boot)
-
-Setup Instructions
-
-
-
-
-
-Clone the Repository:
-
-git clone https://github.com/your-username/AuctionPro.git
-cd AuctionPro
-
-
-
-Configure MySQL:
-
-
-
-
-
-Create a MySQL database (e.g., auctionpro_db).
-
-
-
-Update the database configuration in src/main/resources/application.properties:
-
-spring.datasource.url=jdbc:mysql://localhost:3306/auctionpro_db
-spring.datasource.username=your-username
-spring.datasource.password=your-password
-spring.jpa.hibernate.ddl-auto=update
-
-
-
-Install Dependencies:
-
-mvn install
-
-
-
-Run the Application:
-
-mvn spring-boot:run
-
-
-
-
-
-Access the app at http://localhost:8080 (or your configured port).
-
-
-
-Test the Application:
-
-
-
-
-
-Register a user account.
-
-
-
-Create an auction item.
-
-
-
-Place bids and monitor via the admin dashboard.
-
-Project Structure
-
+```text
 AuctionPro/
-├── src/
-│   ├── main/
-│   │   ├── java/
-│   │   │   └── com/auctionpro/ (Controllers, Services, Models, etc.)
-│   │   ├── resources/
-│   │   │   └── application.properties (Database config)
-│   │   └── webapp/ (JSP files, CSS, JS)
-├── pom.xml (Maven dependencies)
-├── README.md
-└── .gitignore
+├── backend/              # Spring Boot REST & WebSocket Server
+│   ├── src/main/java/    # Java sources (controllers, models, security, websocket, service)
+│   ├── src/main/resources/
+│   │   └── application.properties  # Database, JWT, & Gemini keys
+│   └── pom.xml           # Maven configuration
+│
+├── frontend/             # React Client
+│   ├── src/
+│   │   ├── components/   # UI elements (Navbar, Buttons, PrivateRoute)
+│   │   ├── pages/        # Views (Home, Detail, Admin, Login, Register)
+│   │   ├── store/        # Zustand Auth Store
+│   │   └── index.css     # TailwindCSS configuration and styling
+│   ├── vite.config.ts    # Bundler config
+│   └── package.json      # Frontend package scripts and dependencies
+│
+├── .gitignore            # Global git ignores
+└── README.md             # Project documentation (this file)
+```
 
-Contributing
+---
 
-Contributions are welcome! To contribute:
+## 🚀 Getting Started
 
+### Prerequisites
+Make sure you have the following installed on your machine:
+- **Java JDK 21**
+- **Maven 3.8+**
+- **Node.js 18+** (along with `npm` or `pnpm`)
 
+---
 
+### Step 1: Run the Backend
 
+1. Navigate to the backend folder:
+   ```bash
+   cd backend
+   ```
 
-Fork the repository.
+2. (Optional) Configure the Gemini API Key:
+   The backend uses Gemini to generate AI descriptions. You can provide your API key in `backend/src/main/resources/application.properties`:
+   ```properties
+   gemini.api.key=YOUR_GEMINI_API_KEY
+   ```
+   *If no key is configured, the system gracefully falls back to structured template descriptions.*
 
+3. Run the application using Maven:
+   - **On Windows (PowerShell/Cmd):**
+     ```powershell
+     ./mvnw.cmd spring-boot:run
+     ```
+   - **On macOS/Linux:**
+     ```bash
+     chmod +x mvnw
+     ./mvnw spring-boot:run
+     ```
 
+4. The API will start on **`http://localhost:8080`**.
+   - H2 database console is enabled at `http://localhost:8080/h2-console` (JDBC URL: `jdbc:h2:mem:auctionprodb`, Username: `sa`, Password: `[empty]`).
 
-Create a feature branch: git checkout -b feature-name
+---
 
+### Step 2: Run the Frontend
 
+1. Navigate to the frontend folder:
+   ```bash
+   cd frontend
+   ```
 
-Commit changes: git commit -m "Add feature-name"
+2. Install the node packages:
+   ```bash
+   pnpm install
+   # or
+   npm install
+   ```
 
+3. Start the Vite development server:
+   ```bash
+   pnpm dev
+   # or
+   npm run dev
+   ```
 
+4. Open your browser and navigate to **`http://localhost:5173`**.
 
-Push to the branch: git push origin feature-name
+---
 
+## 🔒 Security & Roles
 
+- **Sign Up / Sign In:** Access tokens expire after 24 hours; refresh tokens expire after 7 days.
+- **Protected Paths:** `/auction/:id` requires a logged-in session.
+- **Admin Access:** `/admin` requires an authenticated user with the role `ADMIN`.
 
-Submit a pull request.
+---
 
-License
-
-This project is licensed under the MIT License. See the LICENSE file for details.
-
-Contact
-
-For questions or feedback, open an issue on GitHub.
-
-
-
-Built as a portfolio project to demonstrate Java and Spring Boot expertise.
+## 🤝 Contributing
+1. Fork the project.
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`).
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`).
+4. Push to the branch (`git push origin feature/AmazingFeature`).
+5. Open a Pull Request.

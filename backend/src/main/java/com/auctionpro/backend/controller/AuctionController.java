@@ -1,0 +1,123 @@
+package com.auctionpro.backend.controller;
+
+import com.auctionpro.backend.model.Auction;
+import com.auctionpro.backend.repository.AuctionRepository;
+import com.auctionpro.backend.service.GeminiService;
+import lombok.Data;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.*;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/auctions")
+@RequiredArgsConstructor
+public class AuctionController {
+
+    private final AuctionRepository auctionRepository;
+    private final GeminiService geminiService;
+
+    @GetMapping
+    public ResponseEntity<?> getAuctions(
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "pageSize", defaultValue = "10") int pageSize,
+            @RequestParam(value = "search", required = false) String search,
+            @RequestParam(value = "type", required = false) String type,
+            @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "category", required = false) String category) {
+        // Clean up empty params
+        String searchParam = (search == null || search.trim().isEmpty()) ? null : search.trim();
+        String typeParam = (type == null || type.trim().isEmpty()) ? null : type.trim();
+        String statusParam = (status == null || status.trim().isEmpty()) ? null : status.trim();
+        String categoryParam = (category == null || category.trim().isEmpty()) ? null : category.trim();
+
+        Pageable pageable = PageRequest.of(page, pageSize, Sort.by("id").descending());
+        Page<Auction> auctionPage = auctionRepository.searchAuctions(
+                searchParam, typeParam, statusParam, categoryParam, pageable);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("content", auctionPage.getContent());
+        response.put("totalElements", auctionPage.getTotalElements());
+        response.put("totalPages", auctionPage.getTotalPages());
+        response.put("currentPage", auctionPage.getNumber());
+        response.put("pageSize", auctionPage.getSize());
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getAuctionById(@PathVariable("id") Long id) {
+        Auction auction = auctionRepository.findById(id).orElse(null);
+        if (auction == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Auction not found"));
+        }
+        return ResponseEntity.ok(auction);
+    }
+
+    @PostMapping
+    public ResponseEntity<?> createAuction(@RequestBody CreateAuctionRequest request) {
+        // Retrieve userId from security context credentials
+        Object credentials = SecurityContextHolder.getContext().getAuthentication().getCredentials();
+        Long sellerId = null;
+        if (credentials instanceof Long) {
+            sellerId = (Long) credentials;
+        }
+
+        if (sellerId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Unauthorized"));
+        }
+
+        LocalDateTime startTime = LocalDateTime.parse(request.getStartTime(), DateTimeFormatter.ISO_DATE_TIME);
+        LocalDateTime endTime = LocalDateTime.parse(request.getEndTime(), DateTimeFormatter.ISO_DATE_TIME);
+
+        Auction auction = Auction.builder()
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .type(request.getType())
+                .status("ACTIVE")
+                .startPrice(request.getStartPrice())
+                .currentPrice(request.getStartPrice())
+                .startTime(startTime)
+                .endTime(endTime)
+                .category(request.getCategory())
+                .imageUrl(request.getImageUrl())
+                .sellerId(sellerId)
+                .build();
+
+        Auction savedAuction = auctionRepository.save(auction);
+        return ResponseEntity.status(HttpStatus.CREATED).body(savedAuction);
+    }
+
+    @PostMapping("/generate-description")
+    public ResponseEntity<?> generateDescription(@RequestBody Map<String, String> request) {
+        String itemName = request.get("itemName");
+        if (itemName == null || itemName.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "itemName is required"));
+        }
+        String description = geminiService.generateDescription(itemName);
+        return ResponseEntity.ok(Map.of("description", description));
+    }
+
+    @Data
+    public static class CreateAuctionRequest {
+        private String title;
+        private String description;
+        private String type;
+        private Double startPrice;
+        private String startTime;
+        private String endTime;
+        private String category;
+        private String imageUrl;
+    }
+}

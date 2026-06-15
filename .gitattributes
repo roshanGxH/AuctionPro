@@ -1,0 +1,10 @@
+# Handle line endings automatically for files detected as text
+* text=auto
+
+# Force LF for shell scripts and wrapper scripts
+backend/mvnw text eol=lf
+*.sh text eol=lf
+
+# Force CRLF for batch/cmd files
+*.cmd text eol=crlf
+*.bat text eol=crlf
