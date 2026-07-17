@@ -23,4 +23,8 @@ public interface AuctionRepository extends JpaRepository<Auction, Long> {
             Pageable pageable);
 
     List<Auction> findByStatus(String status);
+    List<Auction> findBySellerId(Long sellerId);
+
+    @Query("SELECT DISTINCT a FROM Auction a, Bid b WHERE b.auctionId = a.id AND b.bidderId = :bidderId")
+    List<Auction> findAuctionsByBidderId(@Param("bidderId") Long bidderId);
 }

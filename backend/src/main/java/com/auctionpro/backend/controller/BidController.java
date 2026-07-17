@@ -116,6 +116,32 @@ public class BidController {
         // Broadcast to WebSocket clients
         webSocketHandler.broadcastBid(auction.getId(), savedBid);
 
+        // Find all other unique bidders and send them outbid notifications
+        try {
+            List<Bid> existingBids = bidRepository.findByAuctionIdOrderByAmountDesc(auction.getId());
+            java.util.Set<Long> otherBidderIds = new java.util.HashSet<>();
+            for (Bid existingBid : existingBids) {
+                if (!existingBid.getBidderId().equals(bidderId)) {
+                    otherBidderIds.add(existingBid.getBidderId());
+                }
+            }
+
+            for (Long otherBidderId : otherBidderIds) {
+                userRepository.findById(otherBidderId).ifPresent(otherBidder -> {
+                    String title = "You've been outbid!";
+                    String body = String.format("A new bid of $%s has been placed on '%s'.", 
+                            amount, auction.getTitle());
+                    webSocketHandler.broadcastNotification(
+                            otherBidder.getEmail(), 
+                            title, 
+                            body, 
+                            auction.getId());
+                });
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to dispatch outbid notifications: " + e.getMessage());
+        }
+
         return ResponseEntity.status(HttpStatus.CREATED).body(savedBid);
     }
 

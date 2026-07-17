@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -27,6 +27,8 @@ type LoginFormData = z.infer<typeof loginSchema>
 
 export function LoginForm() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const redirect = searchParams.get('redirect')
   const { login, isLoading } = useAuthStore()
   const [error, setError] = useState<string | null>(null)
 
@@ -43,7 +45,11 @@ export function LoginForm() {
       setError(null)
       await login(data.email, data.password)
       toast.success('Login successful!')
-      navigate('/')
+      if (redirect) {
+        navigate(`/profile?tab=${redirect}`)
+      } else {
+        navigate('/')
+      }
     } catch (err: any) {
       const errorMsg = err.response?.data?.message || err.message || 'Login failed'
       setError(errorMsg)
@@ -52,12 +58,8 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle>Welcome Back</CardTitle>
-        <CardDescription>Enter your credentials to login</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Card className="w-full max-w-sm shadow-xl bg-card border border-border p-4 rounded-xl">
+      <CardContent className="pt-4 space-y-4">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             {error && (
@@ -71,12 +73,12 @@ export function LoginForm() {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
                   <FormControl>
                     <Input
                       type="email"
-                      placeholder="your@email.com"
+                      placeholder="Email address or phone number"
                       disabled={isLoading}
+                      className="py-6 px-4 text-base rounded-lg border-border focus-visible:ring-2 focus-visible:ring-primary"
                       {...field}
                     />
                   </FormControl>
@@ -90,12 +92,12 @@ export function LoginForm() {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Password</FormLabel>
                   <FormControl>
                     <Input
                       type="password"
-                      placeholder="••••••••"
+                      placeholder="Password"
                       disabled={isLoading}
+                      className="py-6 px-4 text-base rounded-lg border-border focus-visible:ring-2 focus-visible:ring-primary"
                       {...field}
                     />
                   </FormControl>
@@ -104,21 +106,27 @@ export function LoginForm() {
               )}
             />
 
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? 'Logging in...' : 'Login'}
+            <Button type="submit" className="w-full bg-primary hover:bg-primary/95 text-white font-bold text-lg py-6 rounded-lg shadow-sm" disabled={isLoading}>
+              {isLoading ? 'Logging in...' : 'Log In'}
             </Button>
           </form>
         </Form>
 
-        <div className="mt-4 text-center text-sm">
-          Don&apos;t have an account?{' '}
-          <button
-            onClick={() => navigate('/register')}
-            className="text-primary hover:underline font-medium"
-          >
-            Sign up
-          </button>
+        <div className="text-center mt-3 select-none">
+          <span className="text-primary hover:underline text-xs cursor-pointer">
+            Forgot password?
+          </span>
         </div>
+
+        <hr className="border-border my-4" />
+
+        <Button
+          type="button"
+          onClick={() => navigate('/register')}
+          className="bg-[#42b72a] hover:bg-[#36a420] text-white font-bold text-base py-6 px-6 rounded-lg mx-auto block shadow-sm"
+        >
+          Create new account
+        </Button>
       </CardContent>
     </Card>
   )

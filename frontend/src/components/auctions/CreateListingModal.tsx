@@ -16,7 +16,11 @@ import { toast } from 'sonner'
 import axiosInstance from '@/lib/api'
 import { Loader2 } from 'lucide-react'
 
-export function CreateListingModal() {
+interface CreateListingModalProps {
+  trigger?: React.ReactNode
+}
+
+export function CreateListingModal({ trigger }: CreateListingModalProps = {}) {
   const navigate = useNavigate()
   const { createAuction } = useAuctionStore()
   const [isOpen, setIsOpen] = useState(false)
@@ -112,9 +116,11 @@ export function CreateListingModal() {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="bg-transparent text-primary-foreground border-primary-foreground/30 hover:bg-primary-foreground/10">
-          + Sell Item
-        </Button>
+        {trigger || (
+          <Button className="font-bold bg-primary text-primary-foreground hover:bg-primary/95 rounded-xl px-4 shadow-sm transition">
+            + Sell Item
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-w-md w-full bg-card overflow-y-auto max-h-[90vh]">
         <DialogHeader>

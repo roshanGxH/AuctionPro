@@ -9,6 +9,10 @@ import { LoginPage } from '@/pages/LoginPage'
 import { RegisterPage } from '@/pages/RegisterPage'
 import { AuctionDetailPage } from '@/pages/AuctionDetailPage'
 import { AdminPage } from '@/pages/AdminPage'
+import { ProfilePage } from '@/pages/ProfilePage'
+import { AdvertiseModal } from '@/components/ui/AdvertiseModal'
+import { DownloadAppModal } from '@/components/ui/DownloadAppModal'
+import { CustomerCareWidget } from '@/components/ui/CustomerCareWidget'
 
 const NotFoundPage = () => (
   <div className="flex items-center justify-center min-h-[calc(100vh-80px)]">
@@ -43,6 +47,14 @@ function App() {
             }
           />
           <Route
+            path="/profile"
+            element={
+              <PrivateRoute>
+                <ProfilePage />
+              </PrivateRoute>
+            }
+          />
+          <Route
             path="/admin"
             element={
               <PrivateRoute requiredRole="ADMIN">
@@ -54,6 +66,9 @@ function App() {
         </Routes>
       </main>
       <Toaster />
+      <AdvertiseModal />
+      <DownloadAppModal />
+      <CustomerCareWidget />
     </div>
   )
 }

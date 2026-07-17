@@ -109,7 +109,9 @@ public class JwtService {
             String signingInput = parts[0] + "." + parts[1];
             byte[] expectedSig = hmacSha256(signingInput, secret);
             String encodedExpectedSig = base64UrlEncode(expectedSig);
-            if (!encodedExpectedSig.equals(parts[2])) {
+            if (!java.security.MessageDigest.isEqual(
+                    encodedExpectedSig.getBytes(StandardCharsets.UTF_8),
+                    parts[2].getBytes(StandardCharsets.UTF_8))) {
                 throw new SecurityException("JWT signature validation failed");
             }
 

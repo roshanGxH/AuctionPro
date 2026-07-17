@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuctionStore } from '@/store/auctionStore'
 import { useBidStore } from '@/store/bidStore'
@@ -13,7 +13,113 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Heart } from 'lucide-react'
+import { toast } from 'sonner'
+
+function BidChart({ bids }: { bids: any[] }) {
+  if (!bids || bids.length === 0) return null
+
+  // Sort chronologically (oldest bid to newest bid)
+  const chronologicalBids = [...bids].reverse()
+  
+  // SVG Dimensions: width 500, height 150
+  const width = 500
+  const height = 150
+  const padding = 25
+  
+  const minPrice = Math.min(...chronologicalBids.map(b => b.amount))
+  const maxPrice = Math.max(...chronologicalBids.map(b => b.amount))
+  const priceDiff = maxPrice - minPrice || 1
+  
+  const points = chronologicalBids.map((b, index) => {
+    const x = padding + (index / (chronologicalBids.length - 1 || 1)) * (width - 2 * padding)
+    const y = height - padding - ((b.amount - minPrice) / priceDiff) * (height - 2 * padding)
+    return `${x},${y}`
+  }).join(' ')
+
+  return (
+    <Card className="mb-8 overflow-hidden bg-card border border-border shadow-sm">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-bold tracking-tight text-foreground select-none">
+          📈 Bid Velocity & Price Trend
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="pt-2">
+        <div className="relative w-full h-[150px]">
+          <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full overflow-visible">
+            {/* Grid Lines */}
+            <line x1={padding} y1={padding} x2={width - padding} y2={padding} stroke="var(--border)" strokeDasharray="3 3" />
+            <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} stroke="var(--border)" />
+            
+            {/* Plot Path */}
+            {chronologicalBids.length > 1 ? (
+              <>
+                <polyline
+                  fill="none"
+                  stroke="var(--primary)"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points={points}
+                />
+                {/* Fill Area */}
+                <polygon
+                  fill="url(#gradient)"
+                  opacity="0.15"
+                  points={`${padding},${height - padding} ${points} ${width - padding},${height - padding}`}
+                />
+              </>
+            ) : null}
+
+            {/* Data Points */}
+            {chronologicalBids.map((b, index) => {
+              const x = padding + (index / (chronologicalBids.length - 1 || 1)) * (width - 2 * padding)
+              const y = height - padding - ((b.amount - minPrice) / priceDiff) * (height - 2 * padding)
+              return (
+                <g key={b.id} className="group cursor-pointer">
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r="4.5"
+                    fill="var(--primary)"
+                    stroke="var(--card)"
+                    strokeWidth="2"
+                  />
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r="9"
+                    fill="var(--primary)"
+                    className="opacity-0 hover:opacity-20 transition duration-150"
+                  />
+                </g>
+              )
+            })}
+
+            {/* Gradients */}
+            <defs>
+              <linearGradient id="gradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--primary)" />
+                <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+          </svg>
+
+          {/* Labels overlay */}
+          <div className="absolute top-1 left-7 text-[10px] font-semibold text-muted-foreground bg-card/85 px-1 rounded select-none">
+            Max: ${maxPrice.toFixed(0)}
+          </div>
+          <div className="absolute bottom-6 left-7 text-[10px] font-semibold text-muted-foreground bg-card/85 px-1 rounded select-none">
+            Min: ${minPrice.toFixed(0)}
+          </div>
+          <div className="absolute bottom-1 right-7 text-[10px] font-semibold text-muted-foreground bg-card/85 px-1 rounded select-none">
+            {bids.length} bid(s) placed
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
 
 export function AuctionDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -22,6 +128,32 @@ export function AuctionDetailPage() {
   const { bidHistory, fetchBidHistory, addBid, isLoading: bidsLoading } = useBidStore()
   const { subscribe, send } = useWebSocket()
   const { isAuthenticated } = useAuth()
+
+  const [isSaved, setIsSaved] = useState(false)
+
+  useEffect(() => {
+    if (id) {
+      const watchedStr = localStorage.getItem('watchlist_auctions')
+      const watchedIds = watchedStr ? JSON.parse(watchedStr) : []
+      setIsSaved(watchedIds.includes(id))
+    }
+  }, [id])
+
+  const handleSaveToggle = () => {
+    if (!id) return
+    const watchedStr = localStorage.getItem('watchlist_auctions')
+    let watchedIds: string[] = watchedStr ? JSON.parse(watchedStr) : []
+
+    if (isSaved) {
+      watchedIds = watchedIds.filter((item) => item !== id)
+      toast.success('Removed from watchlist')
+    } else {
+      watchedIds.push(id)
+      toast.success('Added to watchlist')
+    }
+    localStorage.setItem('watchlist_auctions', JSON.stringify(watchedIds))
+    setIsSaved(!isSaved)
+  }
 
   useEffect(() => {
     if (id) {
@@ -69,7 +201,22 @@ export function AuctionDetailPage() {
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-start justify-between gap-4 mb-4">
-            <h1 className="text-4xl font-bold">{selectedAuction.title}</h1>
+            <div className="flex items-center gap-3">
+              <h1 className="text-4xl font-bold">{selectedAuction.title}</h1>
+              {isAuthenticated && (
+                <button
+                  onClick={handleSaveToggle}
+                  className={`p-2 rounded-full border transition-all hover:scale-105 active:scale-95 cursor-pointer ${
+                    isSaved
+                      ? 'border-red-500/20 bg-red-500/10 text-red-500'
+                      : 'border-border bg-card hover:bg-secondary/40 text-muted-foreground'
+                  }`}
+                  title={isSaved ? 'Remove from Watchlist' : 'Add to Watchlist'}
+                >
+                  <Heart className={`w-5 h-5 ${isSaved ? 'fill-current' : ''}`} />
+                </button>
+              )}
+            </div>
             <Badge variant="outline" className="text-base px-3 py-1">
               {selectedAuction.status}
             </Badge>
@@ -108,6 +255,9 @@ export function AuctionDetailPage() {
                 </CardContent>
               </Card>
             )}
+
+            {/* Price Trend Chart */}
+            <BidChart bids={bidHistory} />
 
             {/* Bid History */}
             <BidHistory bids={bidHistory} isLoading={bidsLoading} />

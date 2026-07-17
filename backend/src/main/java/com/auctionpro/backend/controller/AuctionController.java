@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/auctions")
@@ -54,6 +55,40 @@ public class AuctionController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/my-listings")
+    public ResponseEntity<?> getMyListings() {
+        Object credentials = SecurityContextHolder.getContext().getAuthentication().getCredentials();
+        Long sellerId = null;
+        if (credentials instanceof Long) {
+            sellerId = (Long) credentials;
+        }
+
+        if (sellerId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Unauthorized"));
+        }
+
+        List<Auction> listings = auctionRepository.findBySellerId(sellerId);
+        return ResponseEntity.ok(listings);
+    }
+
+    @GetMapping("/my-bids")
+    public ResponseEntity<?> getMyBids() {
+        Object credentials = SecurityContextHolder.getContext().getAuthentication().getCredentials();
+        Long bidderId = null;
+        if (credentials instanceof Long) {
+            bidderId = (Long) credentials;
+        }
+
+        if (bidderId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Unauthorized"));
+        }
+
+        List<Auction> biddedAuctions = auctionRepository.findAuctionsByBidderId(bidderId);
+        return ResponseEntity.ok(biddedAuctions);
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<?> getAuctionById(@PathVariable("id") Long id) {
         Auction auction = auctionRepository.findById(id).orElse(null);
@@ -78,8 +113,30 @@ public class AuctionController {
                     .body(Map.of("message", "Unauthorized"));
         }
 
-        LocalDateTime startTime = LocalDateTime.parse(request.getStartTime(), DateTimeFormatter.ISO_DATE_TIME);
-        LocalDateTime endTime = LocalDateTime.parse(request.getEndTime(), DateTimeFormatter.ISO_DATE_TIME);
+        if (request.getStartPrice() == null || request.getStartPrice() <= 0) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("message", "Starting price must be greater than zero"));
+        }
+
+        LocalDateTime startTime;
+        LocalDateTime endTime;
+        try {
+            startTime = LocalDateTime.parse(request.getStartTime(), DateTimeFormatter.ISO_DATE_TIME);
+            endTime = LocalDateTime.parse(request.getEndTime(), DateTimeFormatter.ISO_DATE_TIME);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("message", "Invalid start or end date format"));
+        }
+
+        if (endTime.isBefore(startTime) || endTime.isEqual(startTime)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("message", "End time must be after start time"));
+        }
+
+        if (endTime.isBefore(LocalDateTime.now())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("message", "End time cannot be in the past"));
+        }
 
         Auction auction = Auction.builder()
                 .title(request.getTitle())

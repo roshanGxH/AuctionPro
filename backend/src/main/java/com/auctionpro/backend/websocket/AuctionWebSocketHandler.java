@@ -43,8 +43,14 @@ public class AuctionWebSocketHandler extends TextWebSocketHandler {
         sessionUsers.remove(sessionId);
         
         // Clean up subscriptions
-        for (Set<String> subList : subscriptions.values()) {
+        java.util.Iterator<Map.Entry<String, Set<String>>> it = subscriptions.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<String, Set<String>> entry = it.next();
+            Set<String> subList = entry.getValue();
             subList.remove(sessionId);
+            if (subList.isEmpty()) {
+                it.remove();
+            }
         }
     }
 
@@ -98,6 +104,9 @@ public class AuctionWebSocketHandler extends TextWebSocketHandler {
             Set<String> subList = subscriptions.get(destination);
             if (subList != null) {
                 subList.remove(session.getId());
+                if (subList.isEmpty()) {
+                    subscriptions.remove(destination);
+                }
             }
         }
     }
@@ -121,6 +130,25 @@ public class AuctionWebSocketHandler extends TextWebSocketHandler {
         message.put("data", Map.of(
                 "type", "AUCTION_ENDED",
                 "winner", winningBid != null ? winningBid : Map.of()
+        ));
+
+        broadcastToDestination(destination, message);
+    }
+
+    public void broadcastNotification(String userEmail, String title, String body, Long auctionId) {
+        String destination = "/topic/notifications/" + userEmail;
+        Map<String, Object> message = new HashMap<>();
+        message.put("type", destination);
+        message.put("data", Map.of(
+                "type", "NOTIFICATION_RECEIVED",
+                "notification", Map.of(
+                        "id", UUID.randomUUID().toString(),
+                        "title", title,
+                        "body", body,
+                        "auctionId", String.valueOf(auctionId),
+                        "timestamp", java.time.LocalDateTime.now().toString(),
+                        "read", false
+                )
         ));
 
         broadcastToDestination(destination, message);
