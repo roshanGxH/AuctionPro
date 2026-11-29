@@ -59,10 +59,16 @@ export const useBidStore = create<BidState>((set) => ({
   },
 
   addBid: (bid: Bid) => {
-    set((state) => ({
-      bids: [bid, ...state.bids],
-      bidHistory: [bid, ...state.bidHistory],
-    }))
+    set((state) => {
+      const exists = state.bidHistory.some((b) => String(b.id) === String(bid.id))
+      if (exists) {
+        return state
+      }
+      return {
+        bids: [bid, ...state.bids],
+        bidHistory: [bid, ...state.bidHistory],
+      }
+    })
   },
 
   clearError: () => set({ error: null }),

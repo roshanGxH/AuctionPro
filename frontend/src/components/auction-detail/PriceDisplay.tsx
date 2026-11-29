@@ -9,25 +9,33 @@ interface PriceDisplayProps {
 
 export function PriceDisplay({ auction }: PriceDisplayProps) {
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Starting Price</CardTitle>
+    <div className="grid grid-cols-2 gap-3">
+      <Card className="rounded-2xl border-border">
+        <CardHeader className="pb-1 pt-4 px-4">
+          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Starting Price
+          </CardTitle>
         </CardHeader>
-        <CardContent>
-          <p className="text-3xl font-bold">{formatPrice(auction.startPrice)}</p>
+        <CardContent className="px-4 pb-4">
+          <p className="text-xl font-bold tabular-nums text-foreground">
+            {formatPrice(auction.startPrice)}
+          </p>
         </CardContent>
       </Card>
 
-      <Card className="border-primary/50 bg-primary/5">
-        <CardHeader>
-          <CardTitle className="text-lg flex items-center justify-between">
-            Current Price
-            <Badge variant="secondary">{auction.type}</Badge>
+      <Card className="rounded-2xl border-primary/40 bg-primary/5">
+        <CardHeader className="pb-1 pt-4 px-4">
+          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-primary flex items-center justify-between gap-1">
+            <span>Current</span>
+            <Badge variant="secondary" className="text-[10px]">
+              {auction.type}
+            </Badge>
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <p className="text-4xl font-bold text-primary">{formatPrice(auction.currentPrice)}</p>
+        <CardContent className="px-4 pb-4">
+          <p className="text-2xl font-extrabold text-primary tabular-nums">
+            {formatPrice(auction.currentPrice)}
+          </p>
         </CardContent>
       </Card>
     </div>

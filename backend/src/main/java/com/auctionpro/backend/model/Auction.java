@@ -52,4 +52,10 @@ public class Auction {
     private Long sellerId;
 
     private Long winnerBidId;
+
+    @Transient
+    private Long bidCount;
+
+    @Transient
+    private String sellerName;
 }

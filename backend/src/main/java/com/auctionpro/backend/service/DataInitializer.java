@@ -105,7 +105,7 @@ public class DataInitializer implements CommandLineRunner {
                     .startTime(LocalDateTime.now())
                     .endTime(LocalDateTime.now().plusHours(24))
                     .category("Fashion")
-                    .imageUrl("https://images.unsplash.com/photo-1551028719-00167b16ebc5?w=400&h=400&fit=crop")
+                    .imageUrl("https://images.unsplash.com/photo-1521223890158-f9f7c3d5d504?w=600&h=400&fit=crop")
                     .sellerId(sellerId)
                     .build());
 
@@ -163,7 +163,7 @@ public class DataInitializer implements CommandLineRunner {
                     .startTime(LocalDateTime.now())
                     .endTime(LocalDateTime.now().plusHours(15))
                     .category("Photography")
-                    .imageUrl("https://images.unsplash.com/photo-1606986628025-35d57e735ae0?w=400&h=400&fit=crop")
+                    .imageUrl("https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=600&h=400&fit=crop")
                     .sellerId(sellerId)
                     .build());
 
@@ -206,7 +206,7 @@ public class DataInitializer implements CommandLineRunner {
                     .startTime(LocalDateTime.now())
                     .endTime(LocalDateTime.now().plusHours(4))
                     .category("Gaming")
-                    .imageUrl("https://images.unsplash.com/photo-1587829191301-11db59a44f6b?w=400&h=400&fit=crop")
+                    .imageUrl("https://images.unsplash.com/photo-1595225476474-87563907a212?w=600&h=400&fit=crop")
                     .sellerId(sellerId)
                     .build());
         }

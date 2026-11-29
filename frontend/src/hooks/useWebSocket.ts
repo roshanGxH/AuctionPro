@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from 'react'
+import { useRef, useCallback } from 'react'
 import { useAuthStore } from '@/store/authStore'
 import webSocketService from '@/lib/websocket'
 
@@ -29,9 +29,7 @@ export function useWebSocket() {
   }, [])
 
   const subscribe = useCallback((destination: string, callback: (data: any) => void) => {
-    if (wsRef.current.getIsConnected()) {
-      wsRef.current.subscribe(destination, callback)
-    }
+    wsRef.current.subscribe(destination, callback)
   }, [])
 
   const unsubscribe = useCallback((destination: string) => {
@@ -39,24 +37,12 @@ export function useWebSocket() {
   }, [])
 
   const send = useCallback((destination: string, body: any) => {
-    if (wsRef.current.getIsConnected()) {
-      wsRef.current.send(destination, body)
-    }
+    wsRef.current.send(destination, body)
   }, [])
 
   const isConnected = useCallback(() => {
     return wsRef.current.getIsConnected()
   }, [])
-
-  useEffect(() => {
-    if (token) {
-      connect()
-    }
-
-    return () => {
-      disconnect()
-    }
-  }, [token, connect, disconnect])
 
   return {
     connect,

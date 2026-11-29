@@ -12,16 +12,36 @@ interface AuthState {
 
   login: (email: string, password: string) => Promise<void>
   register: (email: string, password: string, name: string) => Promise<void>
+  updateProfile: (name: string) => Promise<void>
   logout: () => void
   setUser: (user: User) => void
   clearError: () => void
   hydrateFromStorage: () => void
 }
 
+function getInitialAuthState(): { user: User | null; token: string | null; isAuthenticated: boolean } {
+  try {
+    const token = localStorage.getItem('accessToken')
+    const userStr = localStorage.getItem('user')
+    if (token && userStr) {
+      return {
+        token,
+        user: JSON.parse(userStr),
+        isAuthenticated: true,
+      }
+    }
+  } catch (error) {
+    console.error('Failed to read initial auth state:', error)
+  }
+  return { user: null, token: null, isAuthenticated: false }
+}
+
+const initialAuth = getInitialAuthState()
+
 export const useAuthStore = create<AuthState>((set) => ({
-  user: null,
-  token: null,
-  isAuthenticated: false,
+  user: initialAuth.user,
+  token: initialAuth.token,
+  isAuthenticated: initialAuth.isAuthenticated,
   isLoading: false,
   error: null,
 
@@ -99,6 +119,13 @@ export const useAuthStore = create<AuthState>((set) => ({
   setUser: (user: User) => {
     set({ user })
     localStorage.setItem('user', JSON.stringify(user))
+  },
+
+  updateProfile: async (name: string) => {
+    const response = await axiosInstance.put<User>('/auth/profile', { name })
+    const updatedUser = response.data
+    localStorage.setItem('user', JSON.stringify(updatedUser))
+    set({ user: updatedUser })
   },
 
   clearError: () => set({ error: null }),

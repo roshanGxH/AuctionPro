@@ -62,10 +62,10 @@ export function RegisterForm() {
   }
 
   return (
-    <Card className="w-full max-w-md">
+    <Card className="w-full max-w-md shadow-lg border border-border rounded-2xl">
       <CardHeader>
-        <CardTitle>Create Account</CardTitle>
-        <CardDescription>Join AuctionPro to start bidding</CardDescription>
+        <CardTitle className="text-xl font-extrabold">Create Account</CardTitle>
+        <CardDescription>Join AuctionPro to start bidding and listing items</CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>

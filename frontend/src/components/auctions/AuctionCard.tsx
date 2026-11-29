@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom'
-import { formatPrice, formatCountdown, getAuctionStatusColor } from '@/lib/utils'
+import { formatPrice, formatCountdown } from '@/lib/utils'
 import { useCountdown } from '@/hooks/useCountdown'
 import { Auction } from '@/types'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Clock, Zap, Bookmark, Share2, MoreHorizontal, Gavel } from 'lucide-react'
+import { Clock, ArrowDownRight, ArrowUpRight, Bookmark, Share2, Gavel } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { toast } from 'sonner'
@@ -17,149 +17,202 @@ export function AuctionCard({ auction }: AuctionCardProps) {
   const { timeRemaining, isExpired } = useCountdown(auction.endTime)
   const { isAuthenticated } = useAuth()
   const [isSaved, setIsSaved] = useState(false)
+  const [imgError, setImgError] = useState(false)
+  const auctionIdStr = String(auction.id)
 
   useEffect(() => {
-    const watchedStr = localStorage.getItem('watchlist_auctions')
-    const watchedIds = watchedStr ? JSON.parse(watchedStr) : []
-    setIsSaved(watchedIds.includes(auction.id))
-  }, [auction.id])
+    try {
+      const watchedStr = localStorage.getItem('watchlist_auctions')
+      const watchedIds: string[] = watchedStr ? JSON.parse(watchedStr).map(String) : []
+      setIsSaved(watchedIds.includes(auctionIdStr))
+    } catch {
+      setIsSaved(false)
+    }
+  }, [auctionIdStr])
 
   const handleSaveToggle = (e: React.MouseEvent) => {
     e.preventDefault()
+    e.stopPropagation()
     if (!isAuthenticated) {
-      toast.error('Please log in to save items to your watchlist')
+      toast.error('Please sign in to save items to your watchlist')
       return
     }
 
     const watchedStr = localStorage.getItem('watchlist_auctions')
-    let watchedIds: string[] = watchedStr ? JSON.parse(watchedStr) : []
+    let watchedIds: string[] = watchedStr ? JSON.parse(watchedStr).map(String) : []
 
     if (isSaved) {
-      watchedIds = watchedIds.filter((id) => id !== auction.id)
+      watchedIds = watchedIds.filter((id) => id !== auctionIdStr)
       toast.success('Removed from watchlist')
     } else {
-      watchedIds.push(auction.id)
+      if (!watchedIds.includes(auctionIdStr)) {
+        watchedIds.push(auctionIdStr)
+      }
       toast.success('Added to watchlist')
     }
     localStorage.setItem('watchlist_auctions', JSON.stringify(watchedIds))
     setIsSaved(!isSaved)
   }
 
-  const sellerInitial = "S"
-  const sellerName = `Seller #${auction.sellerId || 'Anon'}`
-  const postTime = "Sponsored • Just started"
+  const handleShare = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const shareUrl = `${window.location.origin}/auction/${auctionIdStr}`
+    navigator.clipboard.writeText(shareUrl)
+    toast.success('Auction link copied to clipboard')
+  }
 
-  // Generates a mock bid count (between 2 and 14 bids) based on the ID for visual data density
-  const bidCount = (parseInt(auction.id) * 3 + 5) % 13 + 2
+  const sellerName = auction.sellerName || `Seller #${auction.sellerId || 'Verified'}`
+  const bidCount = auction.bidCount ?? 0
+  const isLive = auction.status === 'ACTIVE' && !isExpired
 
   return (
-    <Card className="hover:shadow-md transition-shadow overflow-hidden bg-card border border-border shadow-sm mb-4">
-      {/* 1. Header (User Info / Seller Info) */}
-      <div className="flex justify-between items-center p-4 pb-2">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-secondary text-muted-foreground flex items-center justify-center font-bold text-base shadow-inner">
-            {sellerInitial}
-          </div>
-          <div>
-            <h4 className="font-semibold text-sm hover:underline cursor-pointer text-foreground leading-tight">
-              {sellerName}
-            </h4>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
-              <span>{postTime}</span>
-              <span>•</span>
-              <Badge variant="outline" className={`py-0 px-1.5 text-[10px] uppercase font-bold leading-normal tracking-wide ${getAuctionStatusColor(auction.status)}`}>
-                {auction.status}
-              </Badge>
-            </div>
-          </div>
-        </div>
-        <button className="text-muted-foreground hover:bg-secondary/80 p-1.5 rounded-full transition">
-          <MoreHorizontal className="w-5 h-5" />
-        </button>
-      </div>
-
-      {/* 2. Text Content */}
-      <div className="px-4 pb-3">
-        <h3 className="font-bold text-lg mb-1 hover:underline cursor-pointer">
-          <Link to={`/auction/${auction.id}`}>{auction.title}</Link>
-        </h3>
-        <p className="text-sm text-foreground/90 line-clamp-3 leading-snug">
-          {auction.description}
-        </p>
-      </div>
-
-      {/* 3. Media Box (Full bleed image) */}
-      <Link to={`/auction/${auction.id}`}>
-        <div className="aspect-video bg-secondary relative overflow-hidden border-y border-border cursor-pointer group">
-          {auction.imageUrl ? (
+    <Card className="group hover:shadow-xl hover:-translate-y-0.5 hover:border-primary/30 transition-all duration-200 overflow-hidden bg-card border border-border rounded-2xl flex flex-col h-full">
+      {/* Media */}
+      <Link to={`/auction/${auctionIdStr}`} className="block relative">
+        <div className="aspect-[16/10] bg-secondary relative overflow-hidden border-b border-border">
+          {auction.imageUrl && !imgError ? (
             <img
               src={auction.imageUrl}
               alt={auction.title}
-              className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+              onError={() => setImgError(true)}
+              className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
+              loading="lazy"
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-primary/10 to-accent/20 flex items-center justify-center text-muted-foreground text-sm font-medium">
-              No image preview
+            <div className="w-full h-full bg-secondary flex items-center justify-center text-muted-foreground text-sm font-medium">
+              Image unavailable
             </div>
           )}
-          {auction.type === 'REVERSE' && (
-            <div className="absolute top-3 right-3">
-              <Badge variant="secondary" className="gap-1 bg-amber-500 text-white font-bold py-1 px-2.5 shadow">
-                <Zap className="w-3.5 h-3.5 fill-white" />
-                Reverse Auction
-              </Badge>
-            </div>
-          )}
+          <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-slate-950/55 via-slate-950/15 to-transparent pointer-events-none" />
+
+          {/* Top-left Status Badge */}
+          <div className="absolute top-3 left-3 flex items-center gap-1.5">
+            <Badge
+              className={`text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 shadow-sm border flex items-center gap-1.5 ${
+                isLive
+                  ? 'bg-emerald-600 text-white border-emerald-500'
+                  : 'bg-slate-800/90 text-white border-slate-700'
+              }`}
+            >
+              {isLive && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+              {isLive ? 'Live' : auction.status}
+            </Badge>
+            <Badge
+              variant="secondary"
+              className="text-[10px] font-semibold bg-card/95 backdrop-blur-sm text-foreground border border-border/80 shadow-xs"
+            >
+              {auction.category}
+            </Badge>
+          </div>
+
+          {/* Top-right Type Badge */}
+          <div className="absolute top-3 right-3">
+            <Badge
+              className={`gap-1 text-[10px] font-bold py-0.5 px-2 shadow-sm border ${
+                auction.type === 'REVERSE'
+                  ? 'bg-amber-500 text-white border-amber-400'
+                  : 'bg-card/95 backdrop-blur-sm text-foreground border-border/80'
+              }`}
+            >
+              {auction.type === 'REVERSE' ? (
+                <>
+                  <ArrowDownRight className="w-3 h-3" />
+                  Reverse
+                </>
+              ) : (
+                <>
+                  <ArrowUpRight className="w-3 h-3 text-primary" />
+                  Forward
+                </>
+              )}
+            </Badge>
+          </div>
+
+          {/* Bottom-left Lot Identifier */}
+          <div className="absolute bottom-2.5 left-3 text-[10px] font-bold tracking-wider uppercase text-white/95">
+            Lot #{auctionIdStr}
+          </div>
         </div>
       </Link>
 
-      {/* 4. Interaction Bar (Likes/Comments stats equivalent) */}
-      <div className="px-4 py-2.5 flex justify-between items-center text-xs text-muted-foreground border-b border-border">
-        {/* Left: Total Bids stats */}
-        <div className="flex items-center gap-1.5 cursor-pointer hover:underline">
-          <span className="w-5 h-5 rounded-full bg-primary flex items-center justify-center shadow-sm">
-            <Gavel className="w-3 h-3 text-primary-foreground fill-primary-foreground" />
+      {/* Content */}
+      <div className="p-4 flex-1 flex flex-col">
+        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground mb-1.5">
+          <span className="truncate font-medium">{sellerName}</span>
+          <span className="flex items-center gap-1 shrink-0 font-medium">
+            <Gavel className="w-3 h-3 text-primary" />
+            {bidCount} {bidCount === 1 ? 'bid' : 'bids'}
           </span>
-          <span className="font-medium text-foreground">{bidCount} active bids</span>
         </div>
-        
-        {/* Right: Current Pricing / Time status */}
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1">
-            <span>Price:</span>
-            <span className="font-bold text-sm text-foreground">{formatPrice(auction.currentPrice)}</span>
+
+        <Link to={`/auction/${auctionIdStr}`} className="block mb-1.5">
+          <h3 className="font-bold text-base text-foreground leading-snug line-clamp-1 group-hover:text-primary transition-colors">
+            {auction.title}
+          </h3>
+        </Link>
+
+        <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed mb-4">
+          {auction.description}
+        </p>
+
+        {/* Price + Countdown */}
+        <div className="mt-auto pt-3 border-t border-border/80 flex items-end justify-between gap-2">
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground block">
+              {auction.type === 'REVERSE' ? 'Lowest Bid' : 'Current Bid'}
+            </span>
+            <span className="font-extrabold text-lg text-foreground tabular-nums">
+              {formatPrice(auction.currentPrice)}
+            </span>
           </div>
-          {auction.status === 'ACTIVE' && (
-            <div className="flex items-center gap-1 text-amber-600 font-medium">
+
+          <div className="text-right">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground block">
+              Time Left
+            </span>
+            <div
+              className={`flex items-center justify-end gap-1 text-xs font-bold tabular-nums ${
+                isLive ? 'text-amber-600' : 'text-muted-foreground'
+              }`}
+            >
               <Clock className="w-3.5 h-3.5" />
-              <span>{isExpired ? 'Ended' : formatCountdown(timeRemaining)}</span>
+              <span>{isLive ? formatCountdown(timeRemaining) : 'Ended'}</span>
             </div>
-          )}
+          </div>
         </div>
       </div>
 
-      {/* 5. Bottom Action Buttons (Like / Comment / Share equivalents) */}
-      <div className="flex items-center justify-between px-2 py-1 select-none">
-        <Link to={`/auction/${auction.id}`} className="flex-1">
-          <button className="flex items-center justify-center gap-2 w-full hover:bg-secondary/60 active:scale-95 transition-all py-2 rounded-md font-bold text-sm text-muted-foreground hover:text-foreground">
-            <Gavel className="w-5 h-5" />
-            <span>Place Bid</span>
-          </button>
-        </Link>
-        
-        <button 
-          onClick={handleSaveToggle}
-          className={`flex-1 flex items-center justify-center gap-2 hover:bg-secondary/60 active:scale-95 transition-all py-2 rounded-md font-bold text-sm ${
-            isSaved ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
-          }`}
+      {/* Footer Actions */}
+      <div className="px-3 py-2 bg-secondary/35 border-t border-border/80 flex items-center gap-1.5 select-none">
+        <Link
+          to={`/auction/${auctionIdStr}`}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 bg-primary text-primary-foreground hover:brightness-105 active:scale-[0.98] transition py-2 px-3 rounded-xl font-semibold text-xs shadow-xs"
         >
-          <Bookmark className={`w-5 h-5 ${isSaved ? 'fill-primary' : ''}`} />
-          <span>{isSaved ? 'Saved' : 'Save Item'}</span>
+          <Gavel className="w-3.5 h-3.5" />
+          <span>{isLive ? 'Place Bid' : 'View Lot'}</span>
+        </Link>
+
+        <button
+          onClick={handleSaveToggle}
+          className={`p-2 rounded-xl border transition cursor-pointer ${
+            isSaved
+              ? 'bg-primary/10 border-primary/30 text-primary'
+              : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-secondary/70'
+          }`}
+          title={isSaved ? 'Remove from watchlist' : 'Save to watchlist'}
+          aria-label="Toggle watchlist"
+        >
+          <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
         </button>
 
-        <button className="flex-1 flex items-center justify-center gap-2 hover:bg-secondary/60 active:scale-95 transition-all py-2 rounded-md font-bold text-sm text-muted-foreground hover:text-foreground">
-          <Share2 className="w-5 h-5" />
-          <span>Share</span>
+        <button
+          onClick={handleShare}
+          className="p-2 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary/70 transition cursor-pointer"
+          title="Copy auction link"
+          aria-label="Share auction"
+        >
+          <Share2 className="w-4 h-4" />
         </button>
       </div>
     </Card>

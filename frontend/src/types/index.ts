@@ -2,7 +2,7 @@ export type AuctionType = 'FORWARD' | 'REVERSE'
 export type AuctionStatus = 'PENDING' | 'ACTIVE' | 'ENDED' | 'CLOSED'
 
 export interface Auction {
-  id: string
+  id: string | number
   title: string
   description: string
   type: AuctionType
@@ -13,21 +13,23 @@ export interface Auction {
   endTime: string
   category: string
   imageUrl?: string
-  sellerId: string
-  winnerBidId?: string
+  sellerId: string | number
+  sellerName?: string
+  bidCount?: number
+  winnerBidId?: string | number
 }
 
 export interface Bid {
-  id: string
-  auctionId: string
-  bidderId: string
+  id: string | number
+  auctionId: string | number
+  bidderId: string | number
   amount: number
   timestamp: string
   bidderName: string
 }
 
 export interface User {
-  id: string
+  id: string | number
   email: string
   name: string
   role: 'USER' | 'ADMIN'

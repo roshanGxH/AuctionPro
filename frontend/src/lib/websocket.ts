@@ -7,14 +7,28 @@ type ErrorCallback = (error: any) => void
 class WebSocketService {
   private ws: WebSocket | null = null
   private listeners: Map<string, MessageCallback[]> = new Map()
+  private activeSubscriptions: Set<string> = new Set()
   private reconnectAttempts = 0
   private maxReconnectAttempts = 5
   private reconnectDelay = 3000
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  private manualDisconnect = false
   private token: string = ''
   private messageQueue: Array<{ type: string; data: any }> = []
   private isConnected = false
 
   connect(token: string, onConnect?: ConnectionCallback, onError?: ErrorCallback): Promise<void> {
+    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+      this.token = token
+      return Promise.resolve()
+    }
+
+    this.manualDisconnect = false
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = null
+    }
+
     return new Promise((resolve, reject) => {
       try {
         this.token = token
@@ -29,6 +43,11 @@ class WebSocketService {
           
           // Send auth message
           this.send('auth', { token })
+
+          // Re-subscribe any active destinations
+          this.activeSubscriptions.forEach((destination) => {
+            this.send('subscribe', { destination })
+          })
           
           // Process queued messages
           while (this.messageQueue.length > 0) {
@@ -63,8 +82,11 @@ class WebSocketService {
 
         this.ws.onclose = () => {
           this.isConnected = false
+          this.ws = null
           console.log('[WebSocket] Disconnected')
-          this.attemptReconnect(token, onConnect, onError)
+          if (!this.manualDisconnect) {
+            this.attemptReconnect(token, onConnect, onError)
+          }
         }
       } catch (error) {
         reject(error)
@@ -77,10 +99,12 @@ class WebSocketService {
       this.reconnectAttempts++
       console.log(`[WebSocket] Attempting to reconnect... (${this.reconnectAttempts}/${this.maxReconnectAttempts})`)
       
-      setTimeout(() => {
-        this.connect(token, onConnect, onError).catch((error) => {
-          console.error('[WebSocket] Reconnection failed:', error)
-        })
+      this.reconnectTimer = setTimeout(() => {
+        if (!this.manualDisconnect) {
+          this.connect(token, onConnect, onError).catch((error) => {
+            console.error('[WebSocket] Reconnection failed:', error)
+          })
+        }
       }, this.reconnectDelay)
     } else {
       console.error('[WebSocket] Max reconnection attempts reached')
@@ -88,18 +112,24 @@ class WebSocketService {
   }
 
   subscribe(destination: string, callback: MessageCallback): void {
-    if (!this.listeners.has(destination)) {
-      this.listeners.set(destination, [])
+    const existing = this.listeners.get(destination) || []
+    if (!existing.includes(callback)) {
+      this.listeners.set(destination, [...existing, callback])
     }
-    this.listeners.get(destination)!.push(callback)
+    this.activeSubscriptions.add(destination)
     
-    // Subscribe on server
-    this.send('subscribe', { destination })
+    // Subscribe on server immediately if connected; otherwise onopen handles it
+    if (this.isConnected && this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.send('subscribe', { destination })
+    }
   }
 
   unsubscribe(destination: string): void {
     this.listeners.delete(destination)
-    this.send('unsubscribe', { destination })
+    this.activeSubscriptions.delete(destination)
+    if (this.isConnected && this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.send('unsubscribe', { destination })
+    }
   }
 
   send(type: string, data: any): void {
@@ -138,13 +168,20 @@ class WebSocketService {
   }
 
   disconnect(): void {
+    this.manualDisconnect = true
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = null
+    }
     if (this.ws) {
       this.ws.close()
-      this.isConnected = false
-      this.listeners.clear()
-      this.messageQueue = []
-      console.log('[WebSocket] Disconnected')
+      this.ws = null
     }
+    this.isConnected = false
+    this.listeners.clear()
+    this.activeSubscriptions.clear()
+    this.messageQueue = []
+    console.log('[WebSocket] Disconnected')
   }
 
   getIsConnected(): boolean {

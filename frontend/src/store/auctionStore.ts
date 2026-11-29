@@ -59,7 +59,7 @@ const MOCK_AUCTIONS: Auction[] = [
     currentPrice: 175,
     startTime: new Date().toISOString(),
     endTime: new Date(Date.now() + 24 * 3600000).toISOString(),
-    imageUrl: 'https://images.unsplash.com/photo-1551028719-00167b16ebc5?w=400&h=400&fit=crop',
+    imageUrl: 'https://images.unsplash.com/photo-1521223890158-f9f7c3d5d504?w=600&h=400&fit=crop',
     sellerId: '13',
   },
   {
@@ -115,7 +115,7 @@ const MOCK_AUCTIONS: Auction[] = [
     currentPrice: 2450,
     startTime: new Date().toISOString(),
     endTime: new Date(Date.now() + 15 * 3600000).toISOString(),
-    imageUrl: 'https://images.unsplash.com/photo-1606986628025-35d57e735ae0?w=400&h=400&fit=crop',
+    imageUrl: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=600&h=400&fit=crop',
     sellerId: '17',
   },
   {
@@ -157,7 +157,7 @@ const MOCK_AUCTIONS: Auction[] = [
     currentPrice: 210,
     startTime: new Date().toISOString(),
     endTime: new Date(Date.now() + 4 * 3600000).toISOString(),
-    imageUrl: 'https://images.unsplash.com/photo-1587829191301-11db59a44f6b?w=400&h=400&fit=crop',
+    imageUrl: 'https://images.unsplash.com/photo-1595225476474-87563907a212?w=600&h=400&fit=crop',
     sellerId: '20',
   },
 ]
@@ -189,48 +189,32 @@ interface AuctionState {
   clearError: () => void
 }
 
-export const useAuctionStore = create<AuctionState>((set) => ({
+export const useAuctionStore = create<AuctionState>((set, get) => ({
   auctions: [],
   selectedAuction: null,
-  filters: { page: 0, pageSize: 10 },
+  filters: { page: 0, pageSize: 20 },
   isLoading: false,
   error: null,
   totalPages: 0,
   currentPage: 0,
 
   fetchAuctions: async (filters?: AuctionFilters) => {
-    console.log('fetchAuctions called with filters:', filters)
-    set({ isLoading: true, error: null })
+    const mergedFilters = filters ? { ...get().filters, ...filters } : get().filters
+    set({ isLoading: true, error: null, filters: mergedFilters })
     try {
-      const params = { ...filters }
-      console.log('Sending API request to auctions...')
+      const cleanParams: Record<string, any> = {}
+      Object.entries(mergedFilters).forEach(([key, value]) => {
+        if (value !== undefined && value !== '') {
+          cleanParams[key] = value
+        }
+      })
+
       const response = await axiosInstance.get<PaginatedResponse<Auction>>(
         API_ENDPOINTS.AUCTIONS,
-        { params }
+        { params: cleanParams }
       )
-      console.log('API request successful, response data:', response.data)
 
-      let content = response.data.content
-      // If the backend returns no listings (empty database), fall back to rich frontend mock data!
-      if (!content || content.length === 0) {
-        console.log('Backend returned empty listings. Using MOCK_AUCTIONS fallback.')
-        content = [...MOCK_AUCTIONS]
-        if (filters?.category) {
-          content = content.filter(
-            (a) => a.category.toLowerCase() === filters.category!.toLowerCase()
-          )
-        }
-        if (filters?.search) {
-          content = content.filter((a) =>
-            a.title.toLowerCase().includes(filters.search!.toLowerCase())
-          )
-        }
-        if (filters?.type) {
-          content = content.filter((a) => a.type === filters.type)
-        }
-      }
-
-      console.log('Setting auctions in state:', content)
+      const content = response.data.content || []
       set({
         auctions: content,
         totalPages: response.data.totalPages || 1,
@@ -239,23 +223,24 @@ export const useAuctionStore = create<AuctionState>((set) => ({
       })
     } catch (error: any) {
       console.error('API request failed with error:', error)
-      console.log('Using MOCK_AUCTIONS fallback from catch block.')
       let content = [...MOCK_AUCTIONS]
-      if (filters?.category) {
+      if (mergedFilters?.category) {
         content = content.filter(
-          (a) => a.category.toLowerCase() === filters.category!.toLowerCase()
+          (a) => a.category.toLowerCase() === mergedFilters.category!.toLowerCase()
         )
       }
-      if (filters?.search) {
+      if (mergedFilters?.search) {
         content = content.filter((a) =>
-          a.title.toLowerCase().includes(filters.search!.toLowerCase())
+          a.title.toLowerCase().includes(mergedFilters.search!.toLowerCase())
         )
       }
-      if (filters?.type) {
-        content = content.filter((a) => a.type === filters.type)
+      if (mergedFilters?.type) {
+        content = content.filter((a) => a.type === mergedFilters.type)
+      }
+      if (mergedFilters?.status) {
+        content = content.filter((a) => a.status === mergedFilters.status)
       }
 
-      console.log('Setting fallback auctions in state:', content)
       set({
         auctions: content,
         totalPages: 1,
@@ -299,7 +284,7 @@ export const useAuctionStore = create<AuctionState>((set) => ({
 
   setFilters: (filters: AuctionFilters) => {
     set((state) => ({
-      filters: { ...state.filters, ...filters, page: 0 },
+      filters: { ...state.filters, ...filters, page: filters.page ?? 0 },
     }))
   },
 
@@ -310,13 +295,17 @@ export const useAuctionStore = create<AuctionState>((set) => ({
   updateAuctionPrice: (auctionId: string, newPrice: number) => {
     set((state) => ({
       auctions: state.auctions.map((auction) =>
-        auction.id === auctionId
-          ? { ...auction, currentPrice: newPrice }
+        String(auction.id) === String(auctionId)
+          ? { ...auction, currentPrice: newPrice, bidCount: (auction.bidCount ?? 0) + 1 }
           : auction
       ),
       selectedAuction:
-        state.selectedAuction?.id === auctionId
-          ? { ...state.selectedAuction, currentPrice: newPrice }
+        state.selectedAuction && String(state.selectedAuction.id) === String(auctionId)
+          ? {
+              ...state.selectedAuction,
+              currentPrice: newPrice,
+              bidCount: (state.selectedAuction.bidCount ?? 0) + 1,
+            }
           : state.selectedAuction,
     }))
   },

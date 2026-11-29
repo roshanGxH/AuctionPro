@@ -40,7 +40,7 @@ axiosInstance.interceptors.response.use(
             refreshToken,
           })
           
-          const { accessToken, newRefreshToken } = response.data
+          const { accessToken, refreshToken: newRefreshToken } = response.data
           localStorage.setItem('accessToken', accessToken)
           if (newRefreshToken) {
             localStorage.setItem('refreshToken', newRefreshToken)

@@ -47,6 +47,16 @@ public class BidController {
                     .body(Map.of("message", "User account not found"));
         }
 
+        if (!"ACTIVE".equals(bidder.getStatus())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Your account is " + bidder.getStatus()));
+        }
+
+        if (request.getAuctionId() == null || request.getAmount() == null || request.getAmount() <= 0) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("message", "Valid auctionId and positive bid amount are required"));
+        }
+
         Auction auction = auctionRepository.findById(request.getAuctionId()).orElse(null);
         if (auction == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -147,7 +157,7 @@ public class BidController {
 
     @GetMapping("/auction/{auctionId}")
     public ResponseEntity<?> getBidHistory(@PathVariable("auctionId") Long auctionId) {
-        List<Bid> bids = bidRepository.findByAuctionIdOrderByAmountDesc(auctionId);
+        List<Bid> bids = bidRepository.findByAuctionIdOrderByTimestampDesc(auctionId);
         return ResponseEntity.ok(bids);
     }
 

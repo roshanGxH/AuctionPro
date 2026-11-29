@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
@@ -23,14 +24,22 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
+        if (request.getEmail() == null || request.getEmail().trim().isEmpty()
+                || request.getPassword() == null || request.getPassword().isEmpty()
+                || request.getName() == null || request.getName().trim().isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("message", "Name, email, and password are required"));
+        }
+
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        if (userRepository.existsByEmail(normalizedEmail)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("message", "Email already in use"));
         }
 
         User user = User.builder()
-                .email(request.getEmail())
-                .name(request.getName())
+                .email(normalizedEmail)
+                .name(request.getName().trim())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .role("USER")
                 .status("ACTIVE")
@@ -43,7 +52,12 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request) {
-        User user = userRepository.findByEmail(request.getEmail())
+        if (request.getEmail() == null || request.getPassword() == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("message", "Email and password are required"));
+        }
+
+        User user = userRepository.findByEmail(request.getEmail().trim().toLowerCase())
                 .orElse(null);
 
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
@@ -98,6 +112,42 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
     }
 
+    @PutMapping("/profile")
+    public ResponseEntity<?> updateProfile(@RequestBody UpdateProfileRequest request) {
+        Object credentials = SecurityContextHolder.getContext().getAuthentication().getCredentials();
+        if (!(credentials instanceof Long userId)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Unauthorized"));
+        }
+
+        if (request.getName() == null || request.getName().trim().length() < 2) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("message", "Name must be at least 2 characters"));
+        }
+
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "User not found"));
+        }
+
+        user.setName(request.getName().trim());
+        User savedUser = userRepository.save(user);
+
+        return ResponseEntity.ok(sanitizeUser(savedUser));
+    }
+
+    private Map<String, Object> sanitizeUser(User user) {
+        Map<String, Object> userJson = new HashMap<>();
+        userJson.put("id", String.valueOf(user.getId()));
+        userJson.put("email", user.getEmail());
+        userJson.put("name", user.getName());
+        userJson.put("role", user.getRole());
+        userJson.put("status", user.getStatus());
+        userJson.put("createdAt", user.getCreatedAt());
+        return userJson;
+    }
+
     private Map<String, Object> createAuthResponse(User user) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("role", user.getRole());
@@ -110,16 +160,7 @@ public class AuthController {
         response.put("accessToken", accessToken);
         response.put("refreshToken", refreshToken);
         response.put("expiresIn", 86400); // 1 day
-
-        // Sanitize user output (remove password)
-        Map<String, Object> userJson = new HashMap<>();
-        userJson.put("id", String.valueOf(user.getId()));
-        userJson.put("email", user.getEmail());
-        userJson.put("name", user.getName());
-        userJson.put("role", user.getRole());
-        userJson.put("status", user.getStatus());
-        userJson.put("createdAt", user.getCreatedAt());
-        response.put("user", userJson);
+        response.put("user", sanitizeUser(user));
 
         return response;
     }
@@ -140,5 +181,10 @@ public class AuthController {
     @Data
     public static class RefreshRequest {
         private String refreshToken;
+    }
+
+    @Data
+    public static class UpdateProfileRequest {
+        private String name;
     }
 }

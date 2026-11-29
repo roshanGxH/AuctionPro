@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Search } from 'lucide-react'
+import { Search, RotateCcw } from 'lucide-react'
 
 export function AuctionFilter() {
   const { filters, setFilters, fetchAuctions } = useAuctionStore()
@@ -18,33 +18,64 @@ export function AuctionFilter() {
   }
 
   const handleTypeChange = (type: string) => {
-    setFilters({ type: type === 'all' ? undefined : (type as 'FORWARD' | 'REVERSE') })
+    const nextType = type === 'all' ? undefined : (type as 'FORWARD' | 'REVERSE')
+    const next = { ...filters, type: nextType, page: 0 }
+    setFilters(next)
+    fetchAuctions(next)
   }
 
   const handleStatusChange = (status: string) => {
-    setFilters({
-      status: status === 'all' ? undefined : (status as any),
-    })
+    const nextStatus = status === 'all' ? undefined : (status as any)
+    const next = { ...filters, status: nextStatus, page: 0 }
+    setFilters(next)
+    fetchAuctions(next)
   }
 
-  const handleApplyFilters = () => {
-    fetchAuctions(filters)
+  const handleApplyFilters = (e?: React.FormEvent) => {
+    e?.preventDefault()
+    fetchAuctions({ ...filters, page: 0 })
+  }
+
+  const handleReset = () => {
+    const cleared = {
+      search: undefined,
+      type: undefined,
+      status: undefined,
+      category: undefined,
+      page: 0,
+      pageSize: 20,
+    }
+    setFilters(cleared)
+    fetchAuctions(cleared)
   }
 
   return (
-    <div className="bg-card border rounded-lg p-4 space-y-4">
-      <h3 className="font-semibold text-sm">Filters</h3>
+    <form
+      onSubmit={handleApplyFilters}
+      className="bg-card border border-border rounded-2xl p-4 space-y-4 shadow-xs"
+    >
+      <div className="flex items-center justify-between">
+        <h3 className="font-bold text-sm text-foreground">Filter Auctions</h3>
+        <button
+          type="button"
+          onClick={handleReset}
+          className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary transition cursor-pointer"
+        >
+          <RotateCcw className="w-3 h-3" />
+          Reset
+        </button>
+      </div>
 
       <div className="space-y-3">
         <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">
-            Search
+          <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+            Keyword
           </label>
           <div className="relative">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search auctions..."
-              className="pl-8"
+              placeholder="Search title or details..."
+              className="pl-9 rounded-xl"
               value={filters.search || ''}
               onChange={(e) => handleSearchChange(e.target.value)}
             />
@@ -52,15 +83,15 @@ export function AuctionFilter() {
         </div>
 
         <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">
-            Type
+          <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+            Auction Format
           </label>
           <Select value={filters.type || 'all'} onValueChange={handleTypeChange}>
-            <SelectTrigger>
+            <SelectTrigger className="rounded-xl">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="all">All Formats</SelectItem>
               <SelectItem value="FORWARD">Forward Auction</SelectItem>
               <SelectItem value="REVERSE">Reverse Auction</SelectItem>
             </SelectContent>
@@ -68,27 +99,27 @@ export function AuctionFilter() {
         </div>
 
         <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">
+          <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
             Status
           </label>
           <Select value={filters.status || 'all'} onValueChange={handleStatusChange}>
-            <SelectTrigger>
+            <SelectTrigger className="rounded-xl">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Statuses</SelectItem>
               <SelectItem value="ACTIVE">Active</SelectItem>
-              <SelectItem value="PENDING">Pending</SelectItem>
               <SelectItem value="ENDED">Ended</SelectItem>
+              <SelectItem value="PENDING">Pending</SelectItem>
               <SelectItem value="CLOSED">Closed</SelectItem>
             </SelectContent>
           </Select>
         </div>
 
-        <Button onClick={handleApplyFilters} className="w-full">
-          Apply Filters
+        <Button type="submit" className="w-full rounded-xl font-semibold cursor-pointer">
+          Apply Search
         </Button>
       </div>
-    </div>
+    </form>
   )
 }

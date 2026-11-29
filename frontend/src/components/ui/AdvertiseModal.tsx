@@ -8,7 +8,7 @@ import {
   DialogClose,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Store, TrendingUp, Sparkles, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { Store, TrendingUp, Crown, AlertCircle, CheckCircle2 } from 'lucide-react'
 import axiosInstance from '@/lib/api'
 import { Auction } from '@/types'
 import { toast } from 'sonner'
@@ -23,7 +23,7 @@ export function AdvertiseModal({ trigger, open, onOpenChange }: AdvertiseModalPr
   const [localOpen, setLocalOpen] = useState(false)
   const isControlled = open !== undefined
   const isOpen = isControlled ? open : localOpen
-  
+
   const setIsOpen = (val: boolean) => {
     if (onOpenChange) onOpenChange(val)
     setLocalOpen(val)
@@ -36,7 +36,6 @@ export function AdvertiseModal({ trigger, open, onOpenChange }: AdvertiseModalPr
   const [loading, setLoading] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
 
-  // Listen to open-advertise-modal event
   useEffect(() => {
     const handleOpen = () => setIsOpen(true)
     window.addEventListener('open-advertise-modal', handleOpen)
@@ -45,50 +44,49 @@ export function AdvertiseModal({ trigger, open, onOpenChange }: AdvertiseModalPr
 
   useEffect(() => {
     if (isOpen) {
-      // Fetch user's listings to advertise
-      axiosInstance.get<Auction[]>('/auctions/my-listings')
+      axiosInstance
+        .get<Auction[]>('/auctions/my-listings')
         .then((res) => {
           setListings(res.data)
           if (res.data.length > 0) {
-            setSelectedListingId(res.data[0].id)
+            setSelectedListingId(String(res.data[0].id))
           }
         })
-        .catch((err) => {
-          console.error('Failed to load user listings for advertising', err)
+        .catch(() => {
+          setListings([])
         })
     }
   }, [isOpen])
 
   const handleBoost = () => {
     if (!selectedListingId) {
-      toast.error('Please select a listing to advertise.')
+      toast.error('Please select a listing to promote.')
       return
     }
 
     setLoading(true)
     setTimeout(() => {
-      // Save boosted listing ID to localStorage so it gets rendered on Sponsored feed
       const boostedStr = localStorage.getItem('boosted_auctions')
-      const boostedList = boostedStr ? JSON.parse(boostedStr) : []
-      if (!boostedList.includes(selectedListingId)) {
-        boostedList.push(selectedListingId)
+      const boostedList: string[] = boostedStr ? JSON.parse(boostedStr).map(String) : []
+      const idStr = String(selectedListingId)
+      if (!boostedList.includes(idStr)) {
+        boostedList.push(idStr)
         localStorage.setItem('boosted_auctions', JSON.stringify(boostedList))
       }
 
-      // Add dummy credit card / point usage representation
       const pointsStr = localStorage.getItem('rewards_points')
-      const currentPoints = pointsStr ? parseInt(pointsStr) : 500
+      const currentPoints = pointsStr ? parseInt(pointsStr, 10) : 500
       localStorage.setItem('rewards_points', String(Math.max(0, currentPoints - 100)))
 
       setLoading(false)
       setIsSuccess(true)
-      toast.success('Listing boosted successfully!')
-    }, 1500)
+      toast.success('Listing promoted to Featured Lots!')
+    }, 800)
   }
 
   const handleReset = () => {
     setIsSuccess(false)
-    if (onOpenChange) onOpenChange(false)
+    setIsOpen(false)
   }
 
   const prices = {
@@ -102,77 +100,76 @@ export function AdvertiseModal({ trigger, open, onOpenChange }: AdvertiseModalPr
   const modalContent = (
     <DialogContent className="max-w-md w-full bg-card p-6 border border-border rounded-2xl shadow-2xl overflow-y-auto max-h-[90vh]">
       <DialogHeader>
-        <DialogTitle className="text-2xl font-black tracking-tight text-foreground flex items-center gap-2 select-none">
-          <TrendingUp className="w-6 h-6 text-primary animate-pulse" />
-          Advertise Your Listing
+        <DialogTitle className="text-xl font-extrabold tracking-tight text-foreground flex items-center gap-2 select-none">
+          <TrendingUp className="w-5 h-5 text-primary" />
+          Promote Your Listing
         </DialogTitle>
       </DialogHeader>
 
       {isSuccess ? (
         <div className="space-y-6 pt-6 text-center">
-          <div className="w-16 h-16 bg-green-500/15 border border-green-500/20 text-green-500 rounded-full flex items-center justify-center mx-auto">
+          <div className="w-16 h-16 bg-emerald-500/15 border border-emerald-500/20 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-8 h-8" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-foreground">Listing Boosted!</h3>
+            <h3 className="text-xl font-bold text-foreground">Listing Promoted!</h3>
             <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
-              Your auction item will now receive prominent placement in the sponsored sections and sidebar feed. Let the bidding begin!
+              Your auction lot is now prioritized in the Featured Lots sidebar.
             </p>
           </div>
-          <Button onClick={handleReset} className="w-full font-bold rounded-xl py-2.5">
+          <Button onClick={handleReset} className="w-full font-semibold rounded-xl py-2.5 cursor-pointer">
             Done
           </Button>
         </div>
       ) : (
-        <div className="space-y-5 pt-4">
+        <div className="space-y-5 pt-3">
           <p className="text-muted-foreground text-sm leading-relaxed">
-            Get up to 10x more bids by boosting your listings. Boosted listings appear at the top of category pages and on the main feed sidebar.
+            Highlight your listing at the top of the Featured Lots sidebar to attract more bidders.
           </p>
 
           {listings.length === 0 ? (
-            <div className="bg-amber-500/10 border border-amber-500/20 text-amber-600 rounded-xl p-4 flex gap-3 text-xs leading-relaxed">
+            <div className="bg-amber-500/10 border border-amber-500/20 text-amber-700 rounded-xl p-4 flex gap-3 text-xs leading-relaxed">
               <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold block mb-0.5">No listings found</span>
-                You don't have any active listings yet. Please create a listing first by clicking "Become a Seller" to advertise it.
+                <span className="font-bold block mb-0.5">No seller listings found</span>
+                Sign in and publish an auction via &ldquo;Sell Item&rdquo; first, then you can promote it here.
               </div>
             </div>
           ) : (
             <>
-              {/* Select Listing */}
               <div className="space-y-1.5">
-                <label className="text-xs font-black uppercase text-muted-foreground tracking-wider block">
-                  Select Item to Boost
+                <label className="text-xs font-bold uppercase text-muted-foreground tracking-wider block">
+                  Select Listing
                 </label>
                 <select
                   value={selectedListingId}
                   onChange={(e) => setSelectedListingId(e.target.value)}
-                  className="w-full bg-secondary border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring transition"
+                  className="w-full bg-secondary/50 border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring transition"
                 >
                   {listings.map((a) => (
-                    <option key={a.id} value={a.id}>
+                    <option key={String(a.id)} value={String(a.id)}>
                       {a.title} (${a.currentPrice})
                     </option>
                   ))}
                 </select>
               </div>
 
-              {/* Select Tier */}
               <div className="space-y-2">
-                <label className="text-xs font-black uppercase text-muted-foreground tracking-wider block">
-                  Choose Boosting Level
+                <label className="text-xs font-bold uppercase text-muted-foreground tracking-wider block">
+                  Promotion Tier
                 </label>
                 <div className="grid grid-cols-3 gap-2.5">
                   {[
-                    { id: 'silver', name: 'Silver', desc: 'Category Feed', icon: Store },
-                    { id: 'gold', name: 'Gold', desc: 'Home Sidebar', icon: TrendingUp },
-                    { id: 'diamond', name: 'Diamond', desc: 'Carousel Boost', icon: Sparkles },
+                    { id: 'silver', name: 'Standard', desc: 'Category Top', icon: Store },
+                    { id: 'gold', name: 'Featured', desc: 'Sidebar Spotlight', icon: TrendingUp },
+                    { id: 'diamond', name: 'Premier', desc: 'Top Placement', icon: Crown },
                   ].map((pkg) => {
                     const active = tier === pkg.id
                     const Icon = pkg.icon
                     return (
                       <button
                         key={pkg.id}
+                        type="button"
                         onClick={() => setTier(pkg.id as any)}
                         className={`flex flex-col items-center gap-1.5 border p-3 rounded-xl transition cursor-pointer select-none text-center ${
                           active
@@ -182,18 +179,17 @@ export function AdvertiseModal({ trigger, open, onOpenChange }: AdvertiseModalPr
                       >
                         <Icon className={`w-5 h-5 ${active ? 'text-primary' : ''}`} />
                         <span className="text-xs font-bold block">{pkg.name}</span>
-                        <span className="text-[9px] block leading-none font-medium mt-0.5">{pkg.desc}</span>
+                        <span className="text-[10px] block leading-none font-medium">{pkg.desc}</span>
                       </button>
-                    );
+                    )
                   })}
                 </div>
               </div>
 
-              {/* Select Duration */}
               <div className="space-y-1.5">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs font-black uppercase text-muted-foreground tracking-wider">
-                    Duration (Days)
+                  <label className="text-xs font-bold uppercase text-muted-foreground tracking-wider">
+                    Duration
                   </label>
                   <span className="text-xs font-bold text-foreground">{days} days</span>
                 </div>
@@ -202,30 +198,31 @@ export function AdvertiseModal({ trigger, open, onOpenChange }: AdvertiseModalPr
                   min="1"
                   max="14"
                   value={days}
-                  onChange={(e) => setDays(parseInt(e.target.value))}
-                  className="w-full accent-primary h-1 bg-secondary rounded-lg appearance-none cursor-pointer"
+                  onChange={(e) => setDays(parseInt(e.target.value, 10))}
+                  className="w-full accent-primary h-1.5 bg-secondary rounded-lg cursor-pointer"
                 />
               </div>
 
-              {/* Cost Summary */}
-              <div className="bg-secondary/45 border border-border/80 rounded-2xl p-4 flex justify-between items-center shadow-inner">
+              <div className="bg-secondary/45 border border-border rounded-2xl p-4 flex justify-between items-center">
                 <div>
                   <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
-                    Estimated Cost
+                    Estimated Total
                   </span>
                   <span className="text-xs text-muted-foreground mt-0.5 block">
                     ${prices[tier]} / day
                   </span>
                 </div>
-                <span className="text-2xl font-black text-primary">${totalPrice}</span>
+                <span className="text-2xl font-extrabold text-primary tabular-nums">
+                  ${totalPrice}
+                </span>
               </div>
 
               <Button
                 onClick={handleBoost}
                 disabled={loading}
-                className="w-full font-bold rounded-xl py-2.5 shadow-md flex items-center justify-center gap-2"
+                className="w-full font-semibold rounded-xl py-2.5 cursor-pointer"
               >
-                {loading ? 'Processing Boost...' : `Confirm & Boost ($${totalPrice})`}
+                {loading ? 'Applying Promotion...' : `Confirm & Promote ($${totalPrice})`}
               </Button>
             </>
           )}
@@ -234,7 +231,7 @@ export function AdvertiseModal({ trigger, open, onOpenChange }: AdvertiseModalPr
 
       <div className="flex justify-end pt-4 border-t border-border mt-4">
         <DialogClose asChild>
-          <Button variant="outline" className="rounded-xl px-5 text-sm font-semibold">
+          <Button variant="outline" className="rounded-xl px-5 text-sm font-semibold cursor-pointer">
             Cancel
           </Button>
         </DialogClose>

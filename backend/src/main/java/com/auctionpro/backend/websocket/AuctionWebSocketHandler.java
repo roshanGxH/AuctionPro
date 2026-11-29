@@ -165,7 +165,11 @@ public class AuctionWebSocketHandler extends TextWebSocketHandler {
             for (String sessionId : sessionIds) {
                 WebSocketSession session = sessions.get(sessionId);
                 if (session != null && session.isOpen()) {
-                    session.sendMessage(textMessage);
+                    synchronized (session) {
+                        if (session.isOpen()) {
+                            session.sendMessage(textMessage);
+                        }
+                    }
                 }
             }
         } catch (IOException e) {

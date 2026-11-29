@@ -7,7 +7,6 @@ import { toast } from 'sonner'
 import { useAuthStore } from '@/store/authStore'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   Form,
   FormControl,
@@ -44,7 +43,7 @@ export function LoginForm() {
     try {
       setError(null)
       await login(data.email, data.password)
-      toast.success('Login successful!')
+      toast.success('Welcome back!')
       if (redirect) {
         navigate(`/profile?tab=${redirect}`)
       } else {
@@ -57,13 +56,23 @@ export function LoginForm() {
     }
   }
 
+  const fillDemoAccount = (email: string, password: string) => {
+    form.setValue('email', email)
+    form.setValue('password', password)
+    setError(null)
+  }
+
   return (
-    <Card className="w-full max-w-sm shadow-xl bg-card border border-border p-4 rounded-xl">
-      <CardContent className="pt-4 space-y-4">
+    <Card className="w-full max-w-md shadow-lg bg-card border border-border rounded-2xl">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-xl font-extrabold">Account Login</CardTitle>
+        <CardDescription>Enter your credentials or use a demo account below</CardDescription>
+      </CardHeader>
+      <CardContent className="pt-2 space-y-4">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             {error && (
-              <div className="bg-destructive/15 text-destructive px-3 py-2 rounded-md text-sm">
+              <div className="bg-destructive/10 border border-destructive/20 text-destructive px-3 py-2 rounded-xl text-sm">
                 {error}
               </div>
             )}
@@ -73,12 +82,13 @@ export function LoginForm() {
               name="email"
               render={({ field }) => (
                 <FormItem>
+                  <FormLabel>Email</FormLabel>
                   <FormControl>
                     <Input
                       type="email"
-                      placeholder="Email address or phone number"
+                      placeholder="you@example.com"
                       disabled={isLoading}
-                      className="py-6 px-4 text-base rounded-lg border-border focus-visible:ring-2 focus-visible:ring-primary"
+                      className="rounded-xl"
                       {...field}
                     />
                   </FormControl>
@@ -92,12 +102,27 @@ export function LoginForm() {
               name="password"
               render={({ field }) => (
                 <FormItem>
+                  <div className="flex items-center justify-between">
+                    <FormLabel>Password</FormLabel>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toast.info('Demo Accounts', {
+                          description:
+                            'Use demo@auctionpro.com / Demo123! or admin@auctionpro.com / Admin123!',
+                        })
+                      }
+                      className="text-primary hover:underline text-xs font-medium cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
                   <FormControl>
                     <Input
                       type="password"
-                      placeholder="Password"
+                      placeholder="Enter your password"
                       disabled={isLoading}
-                      className="py-6 px-4 text-base rounded-lg border-border focus-visible:ring-2 focus-visible:ring-primary"
+                      className="rounded-xl"
                       {...field}
                     />
                   </FormControl>
@@ -106,27 +131,53 @@ export function LoginForm() {
               )}
             />
 
-            <Button type="submit" className="w-full bg-primary hover:bg-primary/95 text-white font-bold text-lg py-6 rounded-lg shadow-sm" disabled={isLoading}>
-              {isLoading ? 'Logging in...' : 'Log In'}
+            <Button
+              type="submit"
+              className="w-full font-bold py-5 rounded-xl cursor-pointer"
+              disabled={isLoading}
+            >
+              {isLoading ? 'Signing in...' : 'Sign In'}
             </Button>
           </form>
         </Form>
 
-        <div className="text-center mt-3 select-none">
-          <span className="text-primary hover:underline text-xs cursor-pointer">
-            Forgot password?
-          </span>
+        {/* Quick Demo Fill */}
+        <div className="pt-2 border-t border-border space-y-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Quick Demo Fill
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => fillDemoAccount('demo@auctionpro.com', 'Demo123!')}
+              className="rounded-xl text-xs font-semibold cursor-pointer"
+            >
+              Demo Bidder
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => fillDemoAccount('admin@auctionpro.com', 'Admin123!')}
+              className="rounded-xl text-xs font-semibold cursor-pointer"
+            >
+              Admin Account
+            </Button>
+          </div>
         </div>
 
-        <hr className="border-border my-4" />
-
-        <Button
-          type="button"
-          onClick={() => navigate('/register')}
-          className="bg-[#42b72a] hover:bg-[#36a420] text-white font-bold text-base py-6 px-6 rounded-lg mx-auto block shadow-sm"
-        >
-          Create new account
-        </Button>
+        <div className="text-center text-sm pt-1">
+          <span className="text-muted-foreground">Don&apos;t have an account? </span>
+          <button
+            type="button"
+            onClick={() => navigate('/register')}
+            className="text-primary hover:underline font-semibold cursor-pointer"
+          >
+            Create Account
+          </button>
+        </div>
       </CardContent>
     </Card>
   )
